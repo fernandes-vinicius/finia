@@ -1,0 +1,60 @@
+import {
+	ArrowRightLeftIcon,
+	ChartPieIcon,
+	type LucideIcon,
+	Settings2Icon,
+	TargetIcon,
+	WalletCardsIcon,
+} from "~/shared/components/icons";
+
+export type NavItem = {
+	href: string;
+	label: string;
+	/** Rótulo curto para a barra inferior do mobile. */
+	shortLabel: string;
+	icon: LucideIcon;
+	/** Aparece na barra inferior do mobile. */
+	mobile: boolean;
+};
+
+export const navItems: NavItem[] = [
+	{
+		href: "/dashboard",
+		label: "Dashboard",
+		shortLabel: "Início",
+		icon: ChartPieIcon,
+		mobile: true,
+	},
+	{
+		href: "/transacoes",
+		label: "Transações",
+		shortLabel: "Transações",
+		icon: ArrowRightLeftIcon,
+		mobile: true,
+	},
+	{
+		href: "/contas",
+		label: "Contas",
+		shortLabel: "Contas",
+		icon: WalletCardsIcon,
+		mobile: false,
+	},
+	{
+		href: "/limites",
+		label: "Limites de gasto",
+		shortLabel: "Limites",
+		icon: TargetIcon,
+		mobile: true,
+	},
+	{
+		href: "/configuracoes",
+		label: "Configurações",
+		shortLabel: "Ajustes",
+		icon: Settings2Icon,
+		mobile: true,
+	},
+];
+
+export function isNavItemActive(pathname: string, href: string): boolean {
+	return pathname === href || pathname.startsWith(`${href}/`);
+}

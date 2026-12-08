@@ -3,7 +3,7 @@ import { Amount } from "~/shared/components/amount";
 
 type TransactionAmountProps = {
 	transaction: Transaction;
-	size?: "sm" | "md";
+	size?: "sm" | "md" | "xl";
 };
 
 /** Valor com sinal e cor do tipo; ignoradas aparecem esmaecidas. */

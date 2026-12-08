@@ -5,7 +5,7 @@ import { useTransactionForm } from "~/features/transactions/components/transacti
 import type { Transaction } from "~/features/transactions/types/transaction-types";
 import { cn } from "~/shared/lib/utils";
 
-/** Área clicável da linha: abre a edição da transação. */
+/** Área clicável da linha: abre o detalhe rápido (editar/pagar ficam lá). */
 export function TransactionEditTrigger({
 	transaction,
 	className,
@@ -15,12 +15,12 @@ export function TransactionEditTrigger({
 	className?: string;
 	children: ReactNode;
 }) {
-	const { openEdit } = useTransactionForm();
+	const { openDetails } = useTransactionForm();
 	return (
 		<button
 			type="button"
-			onClick={() => openEdit(transaction)}
-			aria-label={`Editar ${transaction.description}`}
+			onClick={() => openDetails(transaction)}
+			aria-label={`Ver ${transaction.description}`}
 			className={cn("text-left outline-none", className)}
 		>
 			{children}

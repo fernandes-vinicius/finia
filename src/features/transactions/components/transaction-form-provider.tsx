@@ -23,6 +23,10 @@ type TransactionFormContextValue = {
 	settling: Transaction | null;
 	openSettle: (transaction: Transaction) => void;
 	closeSettle: () => void;
+	/** Transação aberta no detalhe rápido, ou null. */
+	viewing: Transaction | null;
+	openDetails: (transaction: Transaction) => void;
+	closeDetails: () => void;
 };
 
 const TransactionFormContext =
@@ -42,6 +46,7 @@ const closedState: TransactionFormState = {
 export function TransactionFormProvider({ children }: { children: ReactNode }) {
 	const [state, setState] = useState<TransactionFormState>(closedState);
 	const [settling, setSettling] = useState<Transaction | null>(null);
+	const [viewing, setViewing] = useState<Transaction | null>(null);
 
 	const value = useMemo<TransactionFormContextValue>(
 		() => ({
@@ -66,8 +71,11 @@ export function TransactionFormProvider({ children }: { children: ReactNode }) {
 			settling,
 			openSettle: setSettling,
 			closeSettle: () => setSettling(null),
+			viewing,
+			openDetails: setViewing,
+			closeDetails: () => setViewing(null),
 		}),
-		[state, settling],
+		[state, settling, viewing],
 	);
 
 	return (

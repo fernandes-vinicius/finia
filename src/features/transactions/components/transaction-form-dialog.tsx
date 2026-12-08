@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TransactionDetailsDialog } from "~/features/transactions/components/transaction-details-dialog";
 import { TransactionForm } from "~/features/transactions/components/transaction-form";
 import { useTransactionForm } from "~/features/transactions/components/transaction-form-provider";
 import { TransactionSettleDialog } from "~/features/transactions/components/transaction-settle-dialog";
@@ -177,6 +178,7 @@ export function TransactionFormDialog({
 				onSavedAndNew={() => setRound((value) => value + 1)}
 			/>
 			<TransactionSettleDialog accounts={options.accounts} />
+			<TransactionDetailsDialog />
 		</>
 	);
 }

@@ -1,5 +1,6 @@
 import type { Account } from "~/features/accounts/types/account-types";
 import type { Category } from "~/features/categories/types/category-types";
+import type { Tag } from "~/features/tags/types/tag-types";
 import type { DateKey } from "~/shared/lib/dates";
 
 export type TransactionType = "expense" | "income" | "transfer";
@@ -29,6 +30,8 @@ export type Transaction = {
 	 */
 	projection: { originId: string } | null;
 	note: string | null;
+	/** Tags opcionais, em ordem alfabética. */
+	tags: Tag[];
 	/** Última alteração (ISO); ordena as pagas do dia: a recém-paga vai para o fim. */
 	updatedAt: string | null;
 	installment: { current: number; total: number } | null;

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { CategoryIcon } from "~/features/categories/components/category-icon";
+import { TagsField } from "~/features/tags";
 import { saveTransactionAction } from "~/features/transactions/actions/transaction-actions";
 import { TransactionDateField } from "~/features/transactions/components/transaction-date-field";
 import {
@@ -35,6 +36,7 @@ import {
 	NotebookPenIcon,
 	PinIcon,
 	RepeatIcon,
+	TagIcon,
 } from "~/shared/components/icons";
 import { Button } from "~/shared/components/ui/button";
 import {
@@ -504,6 +506,13 @@ export function TransactionForm({
 						/>
 						<FieldError>{errors.note}</FieldError>
 					</Field>
+				</FormRow>
+
+				<FormRow icon={TagIcon} className="items-start">
+					<TagsField
+						defaultValue={transaction?.tags.map((tag) => tag.name) ?? []}
+						suggestions={options.tags}
+					/>
 				</FormRow>
 
 				{isTransfer ? null : (

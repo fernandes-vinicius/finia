@@ -2,7 +2,7 @@ import type { Transaction } from "~/features/transactions/types/transaction-type
 import { RepeatIcon } from "~/shared/components/icons";
 import { Badge } from "~/shared/components/ui/badge";
 
-/** Selos ao lado da descrição: parcela, fixa, ignorada. */
+/** Selos ao lado da descrição: parcela, fixa, ignorada e tags. */
 export function TransactionMeta({ transaction }: { transaction: Transaction }) {
 	return (
 		<>
@@ -18,6 +18,11 @@ export function TransactionMeta({ transaction }: { transaction: Transaction }) {
 				</Badge>
 			) : null}
 			{transaction.ignored ? <Badge variant="outline">Ignorada</Badge> : null}
+			{transaction.tags.map((tag) => (
+				<Badge key={tag.id} variant="outline">
+					#{tag.name}
+				</Badge>
+			))}
 		</>
 	);
 }

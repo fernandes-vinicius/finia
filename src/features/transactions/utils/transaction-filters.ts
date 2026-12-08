@@ -7,7 +7,12 @@ import { normalizeText } from "~/shared/lib/text";
 
 function matchesSearch(transaction: Transaction, query: string): boolean {
 	const haystack = normalizeText(
-		[transaction.description, transaction.category?.name, transaction.note]
+		[
+			transaction.description,
+			transaction.category?.name,
+			transaction.note,
+			...transaction.tags.map((tag) => tag.name),
+		]
 			.filter(Boolean)
 			.join(" "),
 	);

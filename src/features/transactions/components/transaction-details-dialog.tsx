@@ -20,6 +20,7 @@ import {
 	PencilIcon,
 	RepeatIcon,
 	TagIcon,
+	TagsIcon,
 	WalletIcon,
 } from "~/shared/components/icons";
 import { Badge } from "~/shared/components/ui/badge";
@@ -161,6 +162,19 @@ function DetailsBody({ transaction }: { transaction: Transaction }) {
 						{transaction.category?.name ?? "Sem categoria"}
 					</Detail>
 				)}
+				<Detail icon={TagsIcon} label="Tags" className="col-span-2">
+					{transaction.tags.length > 0 ? (
+						<span className="flex flex-wrap gap-2">
+							{transaction.tags.map((tag) => (
+								<Badge key={tag.id} variant="secondary">
+									#{tag.name}
+								</Badge>
+							))}
+						</span>
+					) : (
+						<span className="text-muted-foreground">Nenhuma</span>
+					)}
+				</Detail>
 				<Detail
 					icon={NotebookPenIcon}
 					label="Observação"

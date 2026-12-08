@@ -16,6 +16,7 @@ import type {
 import type {
 	FinancialAccount as AccountRow,
 	Category as CategoryRow,
+	Tag as TagRow,
 	Transaction as TransactionRow,
 } from "~/generated/prisma/client";
 import { dateToDateKey } from "~/shared/lib/dates";
@@ -41,12 +42,14 @@ export type TransactionWithRelations = TransactionRow & {
 	category: CategoryRow | null;
 	account: AccountRow;
 	toAccount: AccountRow | null;
+	tags: TagRow[];
 };
 
 export const transactionInclude = {
 	category: true,
 	account: true,
 	toAccount: true,
+	tags: { orderBy: { name: "asc" } },
 } as const;
 
 export const toTransaction = (row: TransactionWithRelations): Transaction => ({
@@ -63,6 +66,7 @@ export const toTransaction = (row: TransactionWithRelations): Transaction => ({
 	fixedOriginId: row.fixedOriginId,
 	projection: null,
 	note: row.note,
+	tags: row.tags.map((tag) => ({ id: tag.id, name: tag.name })),
 	updatedAt: row.updatedAt.toISOString(),
 	installment:
 		row.installmentCurrent && row.installmentTotal

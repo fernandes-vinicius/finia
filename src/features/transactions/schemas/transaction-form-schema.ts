@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseTagNames } from "~/features/tags/utils/tag-names";
 import {
 	isFixedRuleValidFor,
 	parseFixedRule,
@@ -41,6 +42,8 @@ export const transactionFormSchema = z
 		repeatTimes: z.string().optional().default(""),
 		repeatUnit: z.string().optional().default("months"),
 		ignored: checkbox,
+		/** Nomes das tags em JSON (campo escondido do formulário). */
+		tags: z.string().optional().default(""),
 	})
 	// Regras de negócio no transform para que todos os erros apareçam juntos
 	// (checks de campo interrompem as validações seguintes do objeto).
@@ -129,6 +132,7 @@ export const transactionFormSchema = z
 			repeat:
 				repeatTimes === null ? null : { times: repeatTimes, unit: repeatUnit },
 			ignored: values.ignored,
+			tagNames: parseTagNames(values.tags),
 		};
 	});
 

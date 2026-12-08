@@ -53,6 +53,7 @@ export function makeTransaction(
 		fixedOriginId: null,
 		projection: null,
 		note: null,
+		tags: [],
 		updatedAt: null,
 		installment: null,
 		category: food,

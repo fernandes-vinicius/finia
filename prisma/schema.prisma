@@ -11,20 +11,21 @@ datasource db {
 // ── Better Auth (e-mail e senha; Google entra depois via Account) ──
 
 model User {
-  id            String    @id
-  name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  settings      UserSettings?
+  id                String             @id
+  name              String
+  email             String             @unique
+  emailVerified     Boolean            @default(false)
+  image             String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  sessions          Session[]
+  accounts          Account[]
+  settings          UserSettings?
   financialAccounts FinancialAccount[]
   categories        Category[]
   transactions      Transaction[]
   spendingLimits    SpendingLimit[]
+  tags              Tag[]
 
   @@map("user")
 }
@@ -134,42 +135,57 @@ model Category {
 }
 
 model Transaction {
-  id                 String           @id @default(cuid())
+  id                 String            @id @default(cuid())
   userId             String
-  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// expense | income | transfer
   type               String
   amountCents        Int
-  date               DateTime         @db.Date
+  date               DateTime          @db.Date
   description        String
-  paid               Boolean          @default(true)
-  ignored            Boolean          @default(false)
-  fixed              Boolean          @default(false)
+  paid               Boolean           @default(true)
+  ignored            Boolean           @default(false)
+  fixed              Boolean           @default(false)
   /// Fixa: como se repete ("day" ou null = mesmo dia do mês; "weekday:<1-4|-1>:<0-6>").
   fixedRule          String?
   /// Fixa: último dia em que ela vale (null = sem fim).
-  fixedUntil         DateTime?        @db.Date
+  fixedUntil         DateTime?         @db.Date
   /// Mês de uma fixa que foi gravado (pago/editado): aponta para a fixa original.
   fixedOriginId      String?
   /// Mês de fixa excluído sozinho ("só esta"): fica gravado para não reaparecer, mas não é listado.
-  skipped            Boolean          @default(false)
+  skipped            Boolean           @default(false)
   note               String?
   /// Parcelas de uma repetição: mesma série, número e total.
   seriesId           String?
   installmentCurrent Int?
   installmentTotal   Int?
   categoryId         String?
-  category           Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  category           Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   accountId          String
-  account            FinancialAccount @relation("TransactionAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  account            FinancialAccount  @relation("TransactionAccount", fields: [accountId], references: [id], onDelete: Cascade)
   toAccountId        String?
   toAccount          FinancialAccount? @relation("TransactionToAccount", fields: [toAccountId], references: [id], onDelete: Cascade)
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  /// Tags opcionais (como no Mobills).
+  tags Tag[]
 
   @@index([userId, date])
   @@index([fixedOriginId])
   @@map("transaction")
+}
+
+model Tag {
+  id           String        @id @default(cuid())
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  createdAt    DateTime      @default(now())
+  transactions Transaction[]
+
+  @@unique([userId, name])
+  @@map("tag")
 }
 
 model SpendingLimit {

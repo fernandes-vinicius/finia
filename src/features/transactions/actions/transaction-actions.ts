@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "~/features/auth/services/session-service";
+import { resolveTagIds } from "~/features/tags/services/tag-service";
 import { parseSettleTransactionForm } from "~/features/transactions/schemas/settle-transaction-schema";
 import { parseTransactionForm } from "~/features/transactions/schemas/transaction-form-schema";
 import {
@@ -32,6 +33,7 @@ async function resolveProjection(userId: string, id: string) {
 	if (!match) return null;
 	const origin = await prisma.transaction.findFirst({
 		where: { id: match[1], userId, fixed: true },
+		include: { tags: { select: { id: true } } },
 	});
 	if (!origin) return null;
 	const originDate = dateToDateKey(origin.date);
@@ -82,6 +84,8 @@ export async function saveTransactionAction(
 
 	const badField = await ownsReferences(user.id, data);
 	if (badField) return actionError("Escolha uma opção da lista.", badField);
+	const tagIds = await resolveTagIds(user.id, data.tagNames);
+	const tags = tagIds.map((tagId) => ({ id: tagId }));
 
 	const base = {
 		type: data.type,
@@ -109,6 +113,7 @@ export async function saveTransactionAction(
 				userId: user.id,
 				date: dateKeyToDate(data.date),
 				fixedOriginId: projection.origin.id,
+				tags: { connect: tags },
 			},
 		});
 		revalidatePath("/", "layout");
@@ -116,33 +121,43 @@ export async function saveTransactionAction(
 	}
 
 	if (id) {
-		const { count } = await prisma.transaction.updateMany({
+		const owned = await prisma.transaction.count({
 			where: { id, userId: user.id },
-			data: { ...base, date: dateKeyToDate(data.date) },
 		});
-		if (count === 0) return actionError(NOT_FOUND);
+		if (owned === 0) return actionError(NOT_FOUND);
+		await prisma.transaction.update({
+			where: { id },
+			data: { ...base, date: dateKeyToDate(data.date), tags: { set: tags } },
+		});
 		revalidatePath("/", "layout");
 		return { ok: true, data: { created: 0 } };
 	}
 
 	const times = data.repeat?.times ?? 1;
 	const seriesId = times > 1 ? randomUUID() : null;
-	await prisma.transaction.createMany({
-		data: Array.from({ length: times }, (_, index) => ({
-			...base,
-			userId: user.id,
-			date: dateKeyToDate(
-				data.repeat
-					? addInterval(data.date, data.repeat.unit, index)
-					: data.date,
-			),
-			// Parcelas futuras nascem pendentes.
-			paid: index === 0 ? data.paid : false,
-			seriesId,
-			installmentCurrent: seriesId ? index + 1 : null,
-			installmentTotal: seriesId ? times : null,
-		})),
-	});
+	// Uma criação por parcela (createMany não liga as tags).
+	await prisma.$transaction(
+		Array.from({ length: times }, (_, index) =>
+			prisma.transaction.create({
+				data: {
+					...base,
+					userId: user.id,
+					date: dateKeyToDate(
+						data.repeat
+							? addInterval(data.date, data.repeat.unit, index)
+							: data.date,
+					),
+					// Parcelas futuras nascem pendentes.
+					paid: index === 0 ? data.paid : false,
+					seriesId,
+					installmentCurrent: seriesId ? index + 1 : null,
+					installmentTotal: seriesId ? times : null,
+					tags: { connect: tags },
+				},
+				select: { id: true },
+			}),
+		),
+	);
 	revalidatePath("/", "layout");
 	return { ok: true, data: { created: times } };
 }
@@ -171,6 +186,7 @@ export async function toggleTransactionPaidAction(
 				toAccountId: origin.toAccountId,
 				date: dateKeyToDate(projection.date),
 				fixedOriginId: origin.id,
+				tags: { connect: origin.tags },
 			},
 		});
 		revalidatePath("/", "layout");
@@ -233,6 +249,7 @@ export async function settleTransactionAction(
 				toAccountId: origin.toAccountId,
 				date: dateKeyToDate(date),
 				fixedOriginId: origin.id,
+				tags: { connect: origin.tags },
 			},
 		});
 		revalidatePath("/", "layout");

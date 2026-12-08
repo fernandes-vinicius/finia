@@ -1,5 +1,6 @@
 import type { Account } from "~/features/accounts/types/account-types";
 import type { Category } from "~/features/categories/types/category-types";
+import type { Tag } from "~/features/tags/types/tag-types";
 import type {
 	Transaction,
 	TransactionType,
@@ -9,6 +10,7 @@ import type {
 export type TransactionFormOptions = {
 	categories: Category[];
 	accounts: Account[];
+	tags: Tag[];
 };
 
 export type TransactionFormMode = "create" | "edit" | "duplicate";

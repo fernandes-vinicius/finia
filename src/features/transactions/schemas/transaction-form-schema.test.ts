@@ -124,3 +124,21 @@ describe("parseTransactionForm", () => {
 		});
 	});
 });
+
+describe("parseTransactionForm · tags", () => {
+	it("lê as tags do campo escondido e ignora repetidas", () => {
+		const result = parseTransactionForm({
+			...base,
+			tags: '["Viagem","viagem","Trabalho"]',
+		});
+		expect(result.success && result.data.tagNames).toEqual([
+			"Viagem",
+			"Trabalho",
+		]);
+	});
+
+	it("sem tags vira lista vazia", () => {
+		const result = parseTransactionForm(base);
+		expect(result.success && result.data.tagNames).toEqual([]);
+	});
+});

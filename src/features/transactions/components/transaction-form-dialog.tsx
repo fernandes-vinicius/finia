@@ -106,7 +106,11 @@ function TransactionSheet({ options, onSavedAndNew }: TransactionSheetProps) {
 	const [detailsOpen, setDetailsOpen] = useState(
 		() =>
 			isDesktopViewport() &&
-			Boolean(state.transaction?.note || state.transaction?.fixed),
+			Boolean(
+				state.transaction?.note ||
+					state.transaction?.fixed ||
+					state.transaction?.tags.length,
+			),
 	);
 
 	const footer = (

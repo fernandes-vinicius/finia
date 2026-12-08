@@ -7,42 +7,30 @@ import { resolveTagIds } from "~/features/tags/services/tag-service";
 import { parseSettleTransactionForm } from "~/features/transactions/schemas/settle-transaction-schema";
 import { parseTransactionForm } from "~/features/transactions/schemas/transaction-form-schema";
 import {
+	PROJECTION_ID,
+	resolveProjection,
+} from "~/features/transactions/services/fixed-series";
+import {
+	editFixed,
+	editInstallments,
+	findEditTarget,
+} from "~/features/transactions/services/recurring-edit-service";
+import {
 	type DeleteScope,
 	deleteScopeValues,
 } from "~/features/transactions/utils/delete-scopes";
-import { fixedDateForMonth } from "~/features/transactions/utils/fixed-rule";
+import type { EditScope } from "~/features/transactions/utils/edit-scopes";
 import type { Transaction as TransactionRow } from "~/generated/prisma/client";
 import {
 	addDays,
 	addInterval,
 	dateKeyToDate,
 	dateToDateKey,
-	toMonthKey,
 } from "~/shared/lib/dates";
 import { prisma } from "~/shared/lib/prisma";
 import { type ActionResult, actionError } from "~/shared/types/action-result";
 
 const NOT_FOUND = "Não encontramos essa transação.";
-
-/** Id de um mês calculado de uma fixa: `fixed:<idDaOriginal>:<yyyy-MM>`. */
-const PROJECTION_ID = /^fixed:([^:]+):(\d{4}-\d{2})$/;
-
-/** Resolve um mês calculado de fixa: a original (do usuário) e a data daquele mês. */
-async function resolveProjection(userId: string, id: string) {
-	const match = PROJECTION_ID.exec(id);
-	if (!match) return null;
-	const origin = await prisma.transaction.findFirst({
-		where: { id: match[1], userId, fixed: true },
-		include: { tags: { select: { id: true } } },
-	});
-	if (!origin) return null;
-	const originDate = dateToDateKey(origin.date);
-	if (match[2] <= toMonthKey(originDate)) return null;
-	return {
-		origin,
-		date: fixedDateForMonth(originDate, origin.fixedRule, match[2]),
-	};
-}
 
 /** Confere se conta(s) e categoria pertencem ao usuário (nunca confiar no id vindo do cliente). */
 async function ownsReferences(
@@ -71,11 +59,13 @@ async function ownsReferences(
 
 /**
  * Cria ou edita uma transação. Criação com "repetir" gera uma parcela por
- * intervalo (mesma série); na edição, só a transação aberta muda.
+ * intervalo (mesma série). Na edição de fixas e parcelas, `scope` diz até
+ * onde a mudança vai (só esta, esta e as próximas, todas).
  */
 export async function saveTransactionAction(
 	input: Record<string, unknown>,
 	id?: string,
+	scope: EditScope = "one",
 ): Promise<ActionResult<{ created: number }>> {
 	const user = await getCurrentUser();
 	const result = parseTransactionForm(input);
@@ -101,34 +91,19 @@ export async function saveTransactionAction(
 		toAccountId: data.toAccountId,
 	};
 
-	// Editar um mês calculado de fixa: grava só aquele mês, ligado à original.
-	if (id && PROJECTION_ID.test(id)) {
-		const projection = await resolveProjection(user.id, id);
-		if (!projection) return actionError(NOT_FOUND);
-		await prisma.transaction.create({
-			data: {
-				...base,
-				fixed: false,
-				fixedRule: null,
-				userId: user.id,
-				date: dateKeyToDate(data.date),
-				fixedOriginId: projection.origin.id,
-				tags: { connect: tags },
-			},
-		});
-		revalidatePath("/", "layout");
-		return { ok: true, data: { created: 1 } };
-	}
-
 	if (id) {
-		const owned = await prisma.transaction.count({
-			where: { id, userId: user.id },
-		});
-		if (owned === 0) return actionError(NOT_FOUND);
-		await prisma.transaction.update({
-			where: { id },
-			data: { ...base, date: dateKeyToDate(data.date), tags: { set: tags } },
-		});
+		if (!deleteScopeValues.includes(scope)) return actionError(NOT_FOUND);
+		const target = await findEditTarget(user.id, id);
+		if (!target) return actionError(NOT_FOUND);
+		const edit = { userId: user.id, data, tagIds, scope };
+		if (target.kind === "fixed") await editFixed(target, edit);
+		else if (target.kind === "installment")
+			await editInstallments(target.row, edit);
+		else
+			await prisma.transaction.update({
+				where: { id: target.row.id },
+				data: { ...base, date: dateKeyToDate(data.date), tags: { set: tags } },
+			});
 		revalidatePath("/", "layout");
 		return { ok: true, data: { created: 0 } };
 	}

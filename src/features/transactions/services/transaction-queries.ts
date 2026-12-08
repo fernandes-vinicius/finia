@@ -35,7 +35,16 @@ export async function listUserTransactions(
 		include: transactionInclude,
 		orderBy: [{ date: "desc" }, { createdAt: "desc" }],
 	});
-	const transactions = rows.map(toTransaction);
+	// Meses gravados de uma fixa herdam a regra da original (o formulário de edição mostra).
+	const rules = new Map(
+		rows.filter((row) => row.fixed).map((row) => [row.id, row.fixedRule]),
+	);
+	const transactions = rows.map((row) => {
+		const transaction = toTransaction(row);
+		return row.fixedOriginId && rules.has(row.fixedOriginId)
+			? { ...transaction, fixedRule: rules.get(row.fixedOriginId) ?? null }
+			: transaction;
+	});
 	// Meses pulados ("excluir só esta") contam para a projeção, mas não aparecem.
 	const skipped = new Set(
 		rows.filter((row) => row.skipped).map((row) => row.id),

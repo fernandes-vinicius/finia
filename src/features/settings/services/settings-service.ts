@@ -39,22 +39,26 @@ export async function saveUserPreferences(
 	});
 }
 
-/** Sessões ativas (aparelhos conectados), marcando a atual. */
+/**
+ * Sessões ativas (aparelhos conectados), marcando a atual. Lê do banco em vez
+ * de `auth.api.listSessions`, que exige login com menos de 1 dia (`freshAge`)
+ * e derrubava a página para quem entrou antes disso.
+ */
 export async function listActiveSessions(): Promise<ActiveSession[]> {
-	const requestHeaders = await headers();
-	const [sessions, current] = await Promise.all([
-		auth.api.listSessions({ headers: requestHeaders }),
-		auth.api.getSession({ headers: requestHeaders }),
-	]);
+	const current = await auth.api.getSession({ headers: await headers() });
+	if (!current) return [];
+	const sessions = await prisma.session.findMany({
+		where: { userId: current.user.id, expiresAt: { gt: new Date() } },
+	});
 	return sessions
 		.map((session) => ({
 			id: session.id,
 			token: session.token,
 			userAgent: session.userAgent ?? null,
 			ipAddress: session.ipAddress ?? null,
-			createdAt: new Date(session.createdAt).toISOString(),
-			updatedAt: new Date(session.updatedAt).toISOString(),
-			isCurrent: session.token === current?.session.token,
+			createdAt: session.createdAt.toISOString(),
+			updatedAt: session.updatedAt.toISOString(),
+			isCurrent: session.token === current.session.token,
 		}))
 		.sort(
 			(a, b) =>

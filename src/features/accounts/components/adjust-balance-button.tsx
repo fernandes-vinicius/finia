@@ -7,6 +7,7 @@ import {
 	type AdjustBalanceErrors,
 	parseAdjustBalanceForm,
 } from "~/features/accounts/schemas/adjust-balance-schema";
+import type { AccountBalance } from "~/features/accounts/types/account-balance-types";
 import type { Account } from "~/features/accounts/types/account-types";
 import {
 	BALANCE_ADJUSTMENT_DESCRIPTION,
@@ -29,6 +30,13 @@ import {
 	InputGroupInput,
 	InputGroupText,
 } from "~/shared/components/ui/input-group";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "~/shared/components/ui/select";
 import { useMoneyMask } from "~/shared/hooks/use-money-mask";
 import { formatBRL } from "~/shared/lib/money";
 
@@ -41,40 +49,126 @@ type AdjustBalanceButtonProps = {
 const centsToInput = (cents: number) =>
 	`${cents < 0 ? "-" : ""}${(Math.abs(cents) / 100).toFixed(2).replace(".", ",")}`;
 
-/** "Ajustar saldo": diz quanto tem de verdade e o app lança a diferença. */
+/** "Ajustar saldo" de uma conta (card da conta). */
 export function AdjustBalanceButton({
 	account,
 	currentCents,
 }: AdjustBalanceButtonProps) {
 	const [open, setOpen] = useState(false);
-	const formId = useId();
 	return (
 		<>
 			<Button variant="outline" size="sm" onClick={() => setOpen(true)}>
 				<ScaleIcon data-icon="inline-start" />
 				Ajustar saldo
 			</Button>
-			<FormPanel
+			<AdjustBalancePanel
 				open={open}
 				onOpenChange={setOpen}
-				title="Ajustar saldo"
-				description={`Informe quanto tem hoje em ${account.name}.`}
-				footer={
-					<Button type="submit" form={formId} size="xl">
-						Ajustar
-					</Button>
-				}
-			>
-				{open ? (
-					<AdjustBalanceForm
-						id={formId}
-						account={account}
-						currentCents={currentCents}
-						onDone={() => setOpen(false)}
-					/>
-				) : null}
-			</FormPanel>
+				balances={[{ account, balanceCents: currentCents }]}
+			/>
 		</>
+	);
+}
+
+/**
+ * Ícone ao lado do saldo total (visão geral e transações). Com várias contas,
+ * o painel pede primeiro qual conta ajustar.
+ */
+export function AdjustBalanceIconButton({
+	balances,
+}: {
+	balances: AccountBalance[];
+}) {
+	const [open, setOpen] = useState(false);
+	if (balances.length === 0) return null;
+	return (
+		<>
+			<Button
+				variant="secondary"
+				size="icon-lg"
+				className="rounded-full"
+				aria-label="Ajustar saldo"
+				title="Ajustar saldo"
+				onClick={() => setOpen(true)}
+			>
+				<ScaleIcon />
+			</Button>
+			<AdjustBalancePanel
+				open={open}
+				onOpenChange={setOpen}
+				balances={balances}
+			/>
+		</>
+	);
+}
+
+/** "Ajustar saldo": diz quanto tem de verdade e o app lança a diferença. */
+function AdjustBalancePanel({
+	open,
+	onOpenChange,
+	balances,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	balances: AccountBalance[];
+}) {
+	const formId = useId();
+	const [accountId, setAccountId] = useState(balances[0]?.account.id);
+	const selected =
+		balances.find((item) => item.account.id === accountId) ?? balances[0];
+	if (!selected) return null;
+	const items = balances.map((item) => ({
+		value: item.account.id,
+		label: item.account.name,
+	}));
+	return (
+		<FormPanel
+			open={open}
+			onOpenChange={onOpenChange}
+			title="Ajustar saldo"
+			description={`Informe quanto tem hoje em ${selected.account.name}.`}
+			footer={
+				<Button type="submit" form={formId} size="xl">
+					Ajustar
+				</Button>
+			}
+		>
+			{open ? (
+				<div className="flex flex-col gap-6">
+					{balances.length > 1 ? (
+						<Field>
+							<FieldLabel id={`${formId}-account`}>Conta</FieldLabel>
+							<Select
+								items={items}
+								value={selected.account.id}
+								onValueChange={(value) => value && setAccountId(value)}
+							>
+								<SelectTrigger
+									className="w-full"
+									aria-labelledby={`${formId}-account`}
+								>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{balances.map((item) => (
+										<SelectItem key={item.account.id} value={item.account.id}>
+											{item.account.name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</Field>
+					) : null}
+					<AdjustBalanceForm
+						key={selected.account.id}
+						id={formId}
+						account={selected.account}
+						currentCents={selected.balanceCents}
+						onDone={() => onOpenChange(false)}
+					/>
+				</div>
+			) : null}
+		</FormPanel>
 	);
 }
 

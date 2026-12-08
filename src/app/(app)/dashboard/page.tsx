@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AccountsCard } from "~/features/accounts";
+import { AccountsCard, AdjustBalanceIconButton } from "~/features/accounts";
 import {
 	CategoryDonutCard,
 	DashboardSkeleton,
@@ -81,6 +81,9 @@ async function DashboardContent({
 					summary={overview.summary}
 					previousSummary={overview.previousSummary}
 					previousMonthShort={formatMonthShort(previousMonth)}
+					balanceAction={
+						<AdjustBalanceIconButton balances={overview.accounts} />
+					}
 				/>
 			</div>
 			<section
@@ -91,6 +94,9 @@ async function DashboardContent({
 					<BalanceOverviewCard
 						currentBalanceCents={overview.currentBalanceCents}
 						week={overview.week}
+						balanceAction={
+							<AdjustBalanceIconButton balances={overview.accounts} />
+						}
 					/>
 				</div>
 				<MonthKpis

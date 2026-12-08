@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { TransactionSummary } from "~/features/transactions/types/transaction-types";
 import { Amount } from "~/shared/components/amount";
 import { Trend } from "~/shared/components/trend";
@@ -9,6 +10,8 @@ type BalanceHeroProps = {
 	summary: TransactionSummary;
 	previousSummary: TransactionSummary;
 	previousMonthShort: string;
+	/** Ação ao lado do saldo (ex.: ajustar saldo). */
+	balanceAction?: ReactNode;
 };
 
 /** Resumo do mobile: saldo + receitas, despesas e balanço do mês. */
@@ -17,6 +20,7 @@ export function BalanceHero({
 	summary,
 	previousSummary,
 	previousMonthShort,
+	balanceAction,
 }: BalanceHeroProps) {
 	const items = [
 		{
@@ -41,7 +45,10 @@ export function BalanceHero({
 					<p className="text-muted-foreground text-sm">
 						Saldo atual · todas as contas
 					</p>
-					<Amount cents={currentBalanceCents} size="display" />
+					<div className="flex items-center justify-between gap-3">
+						<Amount cents={currentBalanceCents} size="display" />
+						{balanceAction}
+					</div>
 				</div>
 				<dl className="grid grid-cols-2 gap-3">
 					{items.map((item) => (

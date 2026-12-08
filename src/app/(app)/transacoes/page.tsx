@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AdjustBalanceIconButton } from "~/features/accounts";
 import { listAccounts } from "~/features/accounts/services/account-service";
 import { listCategories } from "~/features/categories/services/category-service";
 import { getUserScope } from "~/features/settings/services/user-scope";
@@ -90,6 +91,9 @@ async function TransactionsContent({
 					summary={overview.summary}
 					previousSummary={overview.previousSummary}
 					previousMonthShort={formatMonthShort(previousMonth)}
+					balanceAction={
+						<AdjustBalanceIconButton balances={overview.accountBalances} />
+					}
 				/>
 			</div>
 			<section
@@ -100,6 +104,9 @@ async function TransactionsContent({
 					<BalanceOverviewCard
 						currentBalanceCents={overview.currentBalanceCents}
 						week={overview.week}
+						balanceAction={
+							<AdjustBalanceIconButton balances={overview.accountBalances} />
+						}
 					/>
 				</div>
 				<MonthKpis

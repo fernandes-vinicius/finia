@@ -1,5 +1,6 @@
 import "server-only";
 import { listAccounts } from "~/features/accounts/services/account-service";
+import type { AccountBalance } from "~/features/accounts/types/account-balance-types";
 import {
 	listUserTransactions,
 	projectionHorizon,
@@ -14,7 +15,7 @@ import {
 	sortByDateDesc,
 } from "~/features/transactions/utils/transaction-filters";
 import {
-	computeTotalBalance,
+	computeAccountBalance,
 	summarizeTransactions,
 } from "~/features/transactions/utils/transaction-summary";
 import {
@@ -39,6 +40,8 @@ export type TransactionsOverview = {
 	/** Mesmo recorte no mês anterior, para a variação. */
 	previousSummary: TransactionSummary;
 	currentBalanceCents: number;
+	/** Saldo de hoje de cada conta (para o "Ajustar saldo"). */
+	accountBalances: AccountBalance[];
 	week: WeekDay[];
 };
 
@@ -71,11 +74,19 @@ export async function getTransactionsOverview({
 		filters,
 		monthRange(shiftMonth(month, -1)),
 	);
+	const accountBalances = accounts.map((account) => ({
+		account,
+		balanceCents: computeAccountBalance(account, all, today),
+	}));
 	return {
 		page: paginate(filtered, page, TRANSACTIONS_PER_PAGE),
 		summary: summarizeTransactions(filtered),
 		previousSummary: summarizeTransactions(previous),
-		currentBalanceCents: computeTotalBalance(accounts, all, today),
+		currentBalanceCents: accountBalances.reduce(
+			(sum, item) => sum + item.balanceCents,
+			0,
+		),
+		accountBalances,
 		week: buildWeekSeries(all, today, weekStartsOn),
 	};
 }

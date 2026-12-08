@@ -21,6 +21,10 @@ model User {
   sessions      Session[]
   accounts      Account[]
   settings      UserSettings?
+  financialAccounts FinancialAccount[]
+  categories        Category[]
+  transactions      Transaction[]
+  spendingLimits    SpendingLimit[]
 
   @@map("user")
 }
@@ -88,4 +92,101 @@ model UserSettings {
   updatedAt      DateTime @updatedAt
 
   @@map("user_settings")
+}
+
+// ── Finanças ──
+// Valores sempre em centavos (Int). Datas de transação são dias civis (@db.Date).
+
+model FinancialAccount {
+  id                  String        @id @default(cuid())
+  userId              String
+  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                String
+  /// wallet | checking | savings | investment
+  type                String
+  initialBalanceCents Int           @default(0)
+  archivedAt          DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  transactions        Transaction[] @relation("TransactionAccount")
+  incomingTransfers   Transaction[] @relation("TransactionToAccount")
+
+  @@index([userId])
+  @@map("financial_account")
+}
+
+model Category {
+  id           String          @id @default(cuid())
+  userId       String
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  /// expense | income
+  kind         String
+  icon         String
+  /// token de cor do DS (chart-1..chart-5)
+  color        String
+  createdAt    DateTime        @default(now())
+  transactions Transaction[]
+  limits       SpendingLimit[]
+
+  @@index([userId])
+  @@map("category")
+}
+
+model Transaction {
+  id                 String           @id @default(cuid())
+  userId             String
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// expense | income | transfer
+  type               String
+  amountCents        Int
+  date               DateTime         @db.Date
+  description        String
+  paid               Boolean          @default(true)
+  ignored            Boolean          @default(false)
+  fixed              Boolean          @default(false)
+  /// Fixa: como se repete ("day" ou null = mesmo dia do mês; "weekday:<1-4|-1>:<0-6>").
+  fixedRule          String?
+  /// Fixa: último dia em que ela vale (null = sem fim).
+  fixedUntil         DateTime?        @db.Date
+  /// Mês de uma fixa que foi gravado (pago/editado): aponta para a fixa original.
+  fixedOriginId      String?
+  /// Mês de fixa excluído sozinho ("só esta"): fica gravado para não reaparecer, mas não é listado.
+  skipped            Boolean          @default(false)
+  note               String?
+  /// Parcelas de uma repetição: mesma série, número e total.
+  seriesId           String?
+  installmentCurrent Int?
+  installmentTotal   Int?
+  categoryId         String?
+  category           Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  accountId          String
+  account            FinancialAccount @relation("TransactionAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  toAccountId        String?
+  toAccount          FinancialAccount? @relation("TransactionToAccount", fields: [toAccountId], references: [id], onDelete: Cascade)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([userId, date])
+  @@index([fixedOriginId])
+  @@map("transaction")
+}
+
+model SpendingLimit {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  amountCents    Int
+  /// weekly | monthly
+  period         String
+  /// null = todas as despesas
+  categoryId     String?
+  category       Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  alertAtPercent Int       @default(80)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("spending_limit")
 }

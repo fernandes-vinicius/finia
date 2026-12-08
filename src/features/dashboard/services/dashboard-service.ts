@@ -1,7 +1,10 @@
 import "server-only";
 import { listAccounts } from "~/features/accounts/services/account-service";
 import type { AccountBalance } from "~/features/accounts/types/account-balance-types";
-import { buildTransactionsMock } from "~/features/transactions/data/transactions-mock";
+import {
+	listUserTransactions,
+	projectionHorizon,
+} from "~/features/transactions/services/transaction-queries";
 import type {
 	Transaction,
 	TransactionSummary,
@@ -29,6 +32,7 @@ import {
 	type MonthKey,
 	monthRange,
 	shiftMonth,
+	type WeekStart,
 } from "~/shared/lib/dates";
 
 export type DashboardOverview = {
@@ -45,16 +49,21 @@ export type DashboardOverview = {
 
 const RECENT_COUNT = 5;
 
-// Protótipo: lê do mock. Na fase de back-end cada bloco vira uma query agregada no Prisma.
 export async function getDashboardOverview({
+	userId,
+	weekStartsOn,
 	month,
 	today,
 }: {
+	userId: string;
+	weekStartsOn: WeekStart;
 	month: MonthKey;
 	today: DateKey;
 }): Promise<DashboardOverview> {
-	const all = buildTransactionsMock(today);
-	const accounts = await listAccounts();
+	const [all, accounts] = await Promise.all([
+		listUserTransactions(userId, projectionHorizon(month, today)),
+		listAccounts(userId),
+	]);
 	const inMonth = (target: MonthKey) =>
 		all.filter((t) => isDateInRange(t.date, monthRange(target)));
 	const current = inMonth(month);
@@ -69,7 +78,7 @@ export async function getDashboardOverview({
 		),
 		summary: summarizeTransactions(current),
 		previousSummary: summarizeTransactions(inMonth(shiftMonth(month, -1))),
-		week: buildWeekSeries(all, today),
+		week: buildWeekSeries(all, today, weekStartsOn),
 		monthly: buildMonthlySeries(all, month, 6),
 		expenseBreakdown: breakdownByCategory(current, 5, "expense"),
 		incomeBreakdown: breakdownByCategory(current, 4, "income"),

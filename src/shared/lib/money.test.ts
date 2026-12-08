@@ -3,6 +3,7 @@ import {
 	formatBRL,
 	maskMoneyInput,
 	parseMoneyInput,
+	parseSignedMoneyInput,
 	sumCents,
 } from "~/shared/lib/money";
 
@@ -77,5 +78,19 @@ describe("maskMoneyInput", () => {
 
 	it("o resultado volta a virar centavos com parseMoneyInput", () => {
 		expect(parseMoneyInput(maskMoneyInput("123456"))).toBe(123456);
+	});
+});
+
+describe("parseSignedMoneyInput", () => {
+	it("aceita valores positivos e negativos", () => {
+		expect(parseSignedMoneyInput("1.500,00")).toBe(150000);
+		expect(parseSignedMoneyInput("-25,50")).toBe(-2550);
+		expect(parseSignedMoneyInput(" -0,05 ")).toBe(-5);
+	});
+
+	it("devolve null para vazio ou inválido", () => {
+		expect(parseSignedMoneyInput("")).toBeNull();
+		expect(parseSignedMoneyInput("-")).toBeNull();
+		expect(parseSignedMoneyInput("abc")).toBeNull();
 	});
 });

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseMoneyInput } from "~/shared/lib/money";
+import { parseSignedMoneyInput } from "~/shared/lib/money";
 
 export const accountTypes = [
 	"wallet",
@@ -21,15 +21,13 @@ export const accountFormSchema = z
 		if (!values.name) issue("name", "Dê um nome à conta");
 		if (values.name.length > 40) issue("name", "Use até 40 caracteres");
 		const raw = values.initialBalance.trim();
-		const negative = raw.startsWith("-");
-		const cents =
-			raw === "" ? 0 : parseMoneyInput(negative ? raw.slice(1) : raw);
+		const cents = raw === "" ? 0 : parseSignedMoneyInput(raw);
 		if (cents === null)
 			issue("initialBalance", "Digite um valor, como 1.500,00");
 		return {
 			name: values.name,
 			type: values.type,
-			initialBalanceCents: (cents ?? 0) * (negative ? -1 : 1),
+			initialBalanceCents: cents ?? 0,
 		};
 	});
 

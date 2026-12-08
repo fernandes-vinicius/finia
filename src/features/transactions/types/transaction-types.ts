@@ -17,6 +17,17 @@ export type Transaction = {
 	/** Não entra nos totais (igual ao "Ignorar transação" do Mobills). */
 	ignored: boolean;
 	fixed: boolean;
+	/** Fixa: regra de repetição (ver `fixed-rule.ts`); null = mesmo dia do mês. */
+	fixedRule: string | null;
+	/** Fixa: último dia em que vale (null = sem fim). */
+	fixedUntil: DateKey | null;
+	/** Mês gravado de uma fixa: id da fixa original. */
+	fixedOriginId: string | null;
+	/**
+	 * Mês futuro de uma fixa, calculado (não existe no banco). Ao pagar ou
+	 * editar, vira uma transação de verdade ligada à original.
+	 */
+	projection: { originId: string } | null;
 	note: string | null;
 	installment: { current: number; total: number } | null;
 	category: Category | null;

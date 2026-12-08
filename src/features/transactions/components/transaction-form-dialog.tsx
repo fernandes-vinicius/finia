@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { TransactionForm } from "~/features/transactions/components/transaction-form";
 import { useTransactionForm } from "~/features/transactions/components/transaction-form-provider";
+import { TransactionSettleDialog } from "~/features/transactions/components/transaction-settle-dialog";
 import {
 	type TransactionFormMode,
 	type TransactionFormOptions,
@@ -160,10 +161,13 @@ export function TransactionFormDialog({
 	// Remonta a sessão a cada abertura e a cada "Salvar e criar nova".
 	const [round, setRound] = useState(0);
 	return (
-		<TransactionSheet
-			key={`${state.transaction?.id ?? "new"}-${state.type}-${state.mode}-${round}`}
-			options={options}
-			onSavedAndNew={() => setRound((value) => value + 1)}
-		/>
+		<>
+			<TransactionSheet
+				key={`${state.transaction?.id ?? "new"}-${state.type}-${state.mode}-${round}`}
+				options={options}
+				onSavedAndNew={() => setRound((value) => value + 1)}
+			/>
+			<TransactionSettleDialog accounts={options.accounts} />
+		</>
 	);
 }

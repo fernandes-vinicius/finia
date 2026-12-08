@@ -13,8 +13,8 @@ import {
 import { LimitsFormLoader } from "~/features/limits/components/limits-form-loader";
 import { loadLimitsSearchParams } from "~/features/limits/search-params";
 import { getLimitsOverview } from "~/features/limits/services/limit-service";
+import { getUserScope } from "~/features/settings/services/user-scope";
 import { PageHeader } from "~/shared/components/page-header";
-import { getRequestToday } from "~/shared/lib/request-today";
 
 export const metadata: Metadata = {
 	title: "Limites de gasto",
@@ -53,8 +53,8 @@ async function LimitsContent({
 	searchParams,
 }: Pick<PageProps<"/limites">, "searchParams">) {
 	const { periodo } = await loadLimitsSearchParams(searchParams);
-	const today = await getRequestToday();
-	const { items, summary } = await getLimitsOverview(today, periodMap[periodo]);
+	const scope = await getUserScope();
+	const { items, summary } = await getLimitsOverview(scope, periodMap[periodo]);
 
 	return (
 		<>

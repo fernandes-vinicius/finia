@@ -19,6 +19,10 @@ type TransactionFormContextValue = {
 	openEdit: (transaction: Transaction) => void;
 	openDuplicate: (transaction: Transaction) => void;
 	close: () => void;
+	/** Transação aberta no "Efetivar" (pagar/receber), ou null. */
+	settling: Transaction | null;
+	openSettle: (transaction: Transaction) => void;
+	closeSettle: () => void;
 };
 
 const TransactionFormContext =
@@ -37,6 +41,7 @@ const closedState: TransactionFormState = {
  */
 export function TransactionFormProvider({ children }: { children: ReactNode }) {
 	const [state, setState] = useState<TransactionFormState>(closedState);
+	const [settling, setSettling] = useState<Transaction | null>(null);
 
 	const value = useMemo<TransactionFormContextValue>(
 		() => ({
@@ -58,8 +63,11 @@ export function TransactionFormProvider({ children }: { children: ReactNode }) {
 					transaction,
 				}),
 			close: () => setState((current) => ({ ...current, open: false })),
+			settling,
+			openSettle: setSettling,
+			closeSettle: () => setSettling(null),
 		}),
-		[state],
+		[state, settling],
 	);
 
 	return (

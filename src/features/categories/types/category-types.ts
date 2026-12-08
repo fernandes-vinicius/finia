@@ -26,7 +26,26 @@ export type CategoryIconName =
 	| "briefcase"
 	| "sparkles"
 	| "piggy-bank"
-	| "banknote";
+	| "banknote"
+	| "plane"
+	| "paw-print"
+	| "baby"
+	| "shirt"
+	| "gamepad"
+	| "film"
+	| "coffee"
+	| "fuel"
+	| "wifi"
+	| "music"
+	| "scissors"
+	| "wrench"
+	| "hand-coins"
+	| "trending-up"
+	| "book-open"
+	| "pill"
+	| "beer"
+	| "shield-check"
+	| "tags";
 
 export type Category = {
 	id: string;
@@ -34,4 +53,13 @@ export type Category = {
 	kind: CategoryKind;
 	icon: CategoryIconName;
 	color: CategoryColor;
+};
+
+/** Categoria com quanto é usada (tela de categorias). */
+export type CategoryWithUsage = {
+	category: Category;
+	/** Transações gravadas nessa categoria. */
+	transactions: number;
+	/** Limites de gasto ligados a ela. */
+	limits: number;
 };

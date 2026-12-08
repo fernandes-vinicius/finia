@@ -1,6 +1,9 @@
 import "server-only";
 import { listAccounts } from "~/features/accounts/services/account-service";
-import { buildTransactionsMock } from "~/features/transactions/data/transactions-mock";
+import {
+	listUserTransactions,
+	projectionHorizon,
+} from "~/features/transactions/services/transaction-queries";
 import type {
 	Transaction,
 	TransactionFilters,
@@ -23,6 +26,7 @@ import {
 	type MonthKey,
 	monthRange,
 	shiftMonth,
+	type WeekStart,
 } from "~/shared/lib/dates";
 import { type Page, paginate } from "~/shared/lib/paginate";
 
@@ -39,21 +43,26 @@ export type TransactionsOverview = {
 };
 
 type OverviewInput = {
+	userId: string;
+	weekStartsOn: WeekStart;
 	month: MonthKey;
 	filters: TransactionFilters;
 	page: number;
 	today: DateKey;
 };
 
-// Protótipo: lê do mock. Na fase de back-end a filtragem vai para a query do Prisma.
 export async function getTransactionsOverview({
+	userId,
+	weekStartsOn,
 	month,
 	filters,
 	page,
 	today,
 }: OverviewInput): Promise<TransactionsOverview> {
-	const all = buildTransactionsMock(today);
-	const accounts = await listAccounts();
+	const [all, accounts] = await Promise.all([
+		listUserTransactions(userId, projectionHorizon(month, today)),
+		listAccounts(userId),
+	]);
 	const filtered = sortByDateDesc(
 		filterTransactions(all, filters, monthRange(month)),
 	);
@@ -67,6 +76,6 @@ export async function getTransactionsOverview({
 		summary: summarizeTransactions(filtered),
 		previousSummary: summarizeTransactions(previous),
 		currentBalanceCents: computeTotalBalance(accounts, all, today),
-		week: buildWeekSeries(all, today),
+		week: buildWeekSeries(all, today, weekStartsOn),
 	};
 }

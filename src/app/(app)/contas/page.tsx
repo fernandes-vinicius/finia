@@ -11,10 +11,10 @@ import {
 } from "~/features/accounts";
 import { loadAccountsSearchParams } from "~/features/accounts/search-params";
 import { getAccountsOverview } from "~/features/accounts/services/account-service";
+import { getUserScope } from "~/features/settings/services/user-scope";
 import { MonthSwitcher } from "~/shared/components/month-switcher";
 import { PageHeader } from "~/shared/components/page-header";
 import { isMonthKey, toMonthKey } from "~/shared/lib/dates";
-import { getRequestToday } from "~/shared/lib/request-today";
 
 export const metadata: Metadata = {
 	title: "Contas",
@@ -39,9 +39,9 @@ async function AccountsContent({
 	searchParams,
 }: Pick<PageProps<"/contas">, "searchParams">) {
 	const params = await loadAccountsSearchParams(searchParams);
-	const today = await getRequestToday();
+	const { userId, today } = await getUserScope();
 	const month = isMonthKey(params.mes) ? params.mes : toMonthKey(today);
-	const { items, totals } = await getAccountsOverview({ today, month });
+	const { items, totals } = await getAccountsOverview({ userId, today, month });
 
 	return (
 		<>

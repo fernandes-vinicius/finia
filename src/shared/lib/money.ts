@@ -45,6 +45,15 @@ export function parseMoneyInput(input: string): number | null {
 	return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
 }
 
+/** Como `parseMoneyInput`, mas aceita "-" na frente (saldos podem ser negativos). */
+export function parseSignedMoneyInput(input: string): number | null {
+	const raw = input.trim();
+	const negative = raw.startsWith("-");
+	const cents = parseMoneyInput(negative ? raw.slice(1) : raw);
+	if (cents === null) return null;
+	return negative ? -cents : cents;
+}
+
 export function sumCents(values: number[]): number {
 	return values.reduce((total, value) => total + value, 0);
 }

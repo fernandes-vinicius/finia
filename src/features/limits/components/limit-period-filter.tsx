@@ -18,6 +18,7 @@ export function LimitPeriodFilter() {
 	return (
 		<SegmentedControl
 			label="Período dos limites"
+			className="sm:w-80"
 			value={periodo}
 			options={options}
 			onValueChange={(next) =>

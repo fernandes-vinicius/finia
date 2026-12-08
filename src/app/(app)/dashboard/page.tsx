@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AccountsCard } from "~/features/accounts";
-import { getCurrentUser } from "~/features/auth/services/session-service";
 import {
 	CategoryDonutCard,
 	DashboardSkeleton,
@@ -12,6 +11,7 @@ import { loadDashboardSearchParams } from "~/features/dashboard/search-params";
 import { getDashboardOverview } from "~/features/dashboard/services/dashboard-service";
 import { LimitsCard } from "~/features/limits";
 import { listLimitProgress } from "~/features/limits/services/limit-service";
+import { getUserScope } from "~/features/settings/services/user-scope";
 import {
 	BalanceHero,
 	BalanceOverviewCard,
@@ -27,7 +27,6 @@ import {
 	shiftMonth,
 	toMonthKey,
 } from "~/shared/lib/dates";
-import { getRequestToday } from "~/shared/lib/request-today";
 
 export const metadata: Metadata = {
 	title: "Dashboard",
@@ -50,15 +49,15 @@ async function DashboardContent({
 	searchParams,
 }: Pick<PageProps<"/dashboard">, "searchParams">) {
 	const params = await loadDashboardSearchParams(searchParams);
-	const today = await getRequestToday();
+	const scope = await getUserScope();
+	const { user, today } = scope;
 	const month = isMonthKey(params.mes) ? params.mes : toMonthKey(today);
 	const previousMonth = shiftMonth(month, -1);
 	const monthName = formatMonthName(month);
 
-	const [user, overview, limits] = await Promise.all([
-		getCurrentUser(),
-		getDashboardOverview({ month, today }),
-		listLimitProgress(today),
+	const [overview, limits] = await Promise.all([
+		getDashboardOverview({ ...scope, month }),
+		listLimitProgress(scope),
 	]);
 
 	return (

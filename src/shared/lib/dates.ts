@@ -151,3 +151,34 @@ export function formatMonthName(month: MonthKey): string {
 export function formatMonthShort(month: MonthKey): string {
 	return formatMonthName(month).slice(0, 3);
 }
+
+export type IntervalUnit = "days" | "weeks" | "months" | "years";
+
+/** Soma `count` intervalos; em meses/anos, o dia é limitado ao fim do mês de destino. */
+export function addInterval(
+	key: DateKey,
+	unit: IntervalUnit,
+	count: number,
+): DateKey {
+	if (unit === "days") return addDays(key, count);
+	if (unit === "weeks") return addDays(key, count * 7);
+	const [year, month, day] = key.split("-").map(Number);
+	const totalMonths =
+		year * 12 + (month - 1) + (unit === "years" ? count * 12 : count);
+	const targetYear = Math.floor(totalMonths / 12);
+	const targetMonth = (totalMonths % 12) + 1;
+	const lastDay = Number(
+		monthRange(`${targetYear}-${pad(targetMonth)}`).end.slice(-2),
+	);
+	return `${targetYear}-${pad(targetMonth)}-${pad(Math.min(day, lastDay))}`;
+}
+
+/** Dia civil → Date à meia-noite UTC (formato das colunas @db.Date). */
+export function dateKeyToDate(key: DateKey): Date {
+	return new Date(`${key}T00:00:00.000Z`);
+}
+
+/** Date de coluna @db.Date → dia civil. */
+export function dateToDateKey(date: Date): DateKey {
+	return date.toISOString().slice(0, 10);
+}

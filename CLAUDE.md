@@ -24,7 +24,10 @@ Plano completo: `~/.claude/plans/construa-um-web-app-sparkling-storm-of-f7e3fbb9
 - Prisma 7: schema em `prisma/schema.prisma`, conexão em `prisma.config.ts`, client gerado em `src/generated/prisma` (`bun run db:migrate`, `bun run db:generate`). Use `~/shared/lib/prisma`.
 - Better Auth (`src/features/auth/lib/auth.ts`, e-mail e senha). Duas camadas: `src/proxy.ts` (só cookie) + `getCurrentUser()` (DAL) dentro de `<Suspense>`.
 - E-mail ainda sem provedor: em dev o link de troca de senha aparece no terminal do `next dev`.
-- Conta de teste local: credenciais em `.env.local` (`DEMO_USER_*`).
+- Conta de teste: credenciais em `.env.local` (`DEMO_USER_*`); existe no Supabase (produção).
+- Dados financeiros são reais por usuário (sem mocks): serviços recebem `userId` (use `getUserScope()` nas páginas) e as mutações são Server Actions em `features/<dominio>/actions/` que conferem o dono de cada id. Conta nova ganha categorias padrão + "Carteira" (`ensureUserDefaults`).
+- Supabase: `DATABASE_URL` (pooler 6543, app) e `DIRECT_URL` (5432, migrações). Migração nova: gere no Docker local (`DATABASE_URL=… DIRECT_URL=… bunx prisma migrate dev`) e aplique no Supabase com `bunx prisma migrate deploy`.
+- Deploy: Vercel (projeto `finia`, produção https://getfinia.vercel.app), ligado ao GitHub.
 
 ## Pronto =
 `bun run lint && bun run typecheck && bun run test`

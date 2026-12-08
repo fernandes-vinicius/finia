@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { CategoryIcon } from "~/features/categories/components/category-icon";
+import { saveTransactionAction } from "~/features/transactions/actions/transaction-actions";
 import { TransactionDateField } from "~/features/transactions/components/transaction-date-field";
 import {
 	formDataToObject,
@@ -18,6 +19,7 @@ import type {
 	Transaction,
 	TransactionType,
 } from "~/features/transactions/types/transaction-types";
+import { fixedRuleOptions } from "~/features/transactions/utils/fixed-rule";
 import { FormRow } from "~/shared/components/form-row";
 import {
 	ArrowLeftIcon,
@@ -35,7 +37,12 @@ import {
 	RepeatIcon,
 } from "~/shared/components/icons";
 import { Button } from "~/shared/components/ui/button";
-import { Field, FieldError, FieldLabel } from "~/shared/components/ui/field";
+import {
+	Field,
+	FieldDescription,
+	FieldError,
+	FieldLabel,
+} from "~/shared/components/ui/field";
 import { Input } from "~/shared/components/ui/input";
 import {
 	InputGroup,
@@ -54,6 +61,7 @@ import { Switch } from "~/shared/components/ui/switch";
 import { Textarea } from "~/shared/components/ui/textarea";
 import { useIsMobile } from "~/shared/hooks/use-mobile";
 import { useMoneyMask } from "~/shared/hooks/use-money-mask";
+import { type DateKey, todayKey } from "~/shared/lib/dates";
 import { cn } from "~/shared/lib/utils";
 
 /** Cor de cada tipo (DS: despesa salmão, receita ciano, transferência violeta). */
@@ -121,6 +129,7 @@ export function TransactionForm({
 	onSaved,
 }: TransactionFormProps) {
 	const [errors, setErrors] = useState<TransactionFormErrors>({});
+	const [, startTransition] = useTransition();
 	const amountRef = useRef<HTMLInputElement>(null);
 	const amountMask = useMoneyMask(
 		transaction ? amountToInput(transaction.amountCents) : "",
@@ -131,6 +140,15 @@ export function TransactionForm({
 	}, []);
 	const [repeat, setRepeat] = useState(false);
 	const [fixed, setFixed] = useState(Boolean(transaction?.fixed));
+	// Opções de repetição da fixa dependem da data (ex.: "Toda última quarta-feira").
+	const [date, setDate] = useState<DateKey>(
+		mode === "edit" && transaction ? transaction.date : todayKey(),
+	);
+	const [fixedRule, setFixedRule] = useState(transaction?.fixedRule ?? "day");
+	const fixedRuleItems = fixedRuleOptions(date);
+	const fixedRuleValue = fixedRuleItems.some((o) => o.value === fixedRule)
+		? fixedRule
+		: "day";
 
 	const theme = transactionTypeTheme[type];
 	const isTransfer = type === "transfer";
@@ -158,26 +176,47 @@ export function TransactionForm({
 		const result = parseTransactionForm(
 			formDataToObject(new FormData(event.currentTarget)),
 		);
-		if (!result.success) {
-			setErrors(result.errors);
+		const showErrors = (errors: TransactionFormErrors) => {
+			setErrors(errors);
 			// Erros só do painel de detalhes: abre o painel para a pessoa ver.
 			if (
-				result.errors.note ||
-				result.errors.repeatTimes ||
-				result.errors.repeatUnit
+				errors.note ||
+				errors.repeatTimes ||
+				errors.repeatUnit ||
+				errors.fixedRule
 			)
 				onDetailsOpenChange(true);
+		};
+		if (!result.success) {
+			showErrors(result.errors);
 			return;
 		}
 		setErrors({});
-		// Protótipo: sem persistência ainda (Server Action entra na fase de back-end).
-		toast.success(
-			`${transactionTypeLabels[result.data.type]} ${successMessage[mode]}`,
-			{
-				description: result.data.description,
-			},
-		);
-		onSaved(submitter?.value === "save-and-new");
+		const raw = formDataToObject(new FormData(event.currentTarget));
+		const keepOpen = submitter?.value === "save-and-new";
+		const data = result.data;
+		startTransition(async () => {
+			const response = await saveTransactionAction(
+				raw,
+				mode === "edit" ? transaction?.id : undefined,
+			);
+			if (!response.ok) {
+				showErrors(response.errors);
+				if (response.errors.form) toast.error(response.errors.form);
+				return;
+			}
+			const created = response.data.created;
+			toast.success(
+				`${transactionTypeLabels[data.type]} ${successMessage[mode]}`,
+				{
+					description:
+						created > 1
+							? `${data.description} · ${created} parcelas`
+							: data.description,
+				},
+			);
+			onSaved(keepOpen);
+		});
 	}
 
 	const accountSelect = (
@@ -275,7 +314,7 @@ export function TransactionForm({
 					<Switch
 						id={`${id}-paid`}
 						name="paid"
-						defaultChecked={mode === "edit" ? transaction?.paid : true}
+						defaultChecked={mode === "edit" ? transaction?.paid : false}
 					/>
 				</FormRow>
 
@@ -285,6 +324,7 @@ export function TransactionForm({
 						defaultValue={mode === "edit" ? transaction?.date : undefined}
 						error={errors.date}
 						activeClassName={theme.chip}
+						onValueChange={setDate}
 					/>
 				</FormRow>
 
@@ -485,6 +525,39 @@ export function TransactionForm({
 						/>
 					</FormRow>
 				)}
+				{fixed && !isTransfer ? (
+					<div className="fade-in slide-in-from-top-2 animate-in pl-9 duration-200">
+						<Field data-invalid={Boolean(errors.fixedRule) || undefined}>
+							<FieldLabel id={`${id}-fixed-rule-label`} className="sr-only">
+								Como se repete
+							</FieldLabel>
+							<Select
+								name="fixedRule"
+								items={fixedRuleItems}
+								value={fixedRuleValue}
+								onValueChange={(value) => value && setFixedRule(value)}
+							>
+								<SelectTrigger
+									className="w-full"
+									aria-labelledby={`${id}-fixed-rule-label`}
+								>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{fixedRuleItems.map((item) => (
+										<SelectItem key={item.value} value={item.value}>
+											{item.label}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+							<FieldDescription>
+								As opções seguem a data escolhida acima.
+							</FieldDescription>
+							<FieldError>{errors.fixedRule}</FieldError>
+						</Field>
+					</div>
+				) : null}
 
 				{/* Fixa já se repete todo mês: a repetição some. */}
 				{fixed && !isTransfer ? null : (

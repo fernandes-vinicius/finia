@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { saveAccountAction } from "~/features/accounts/actions/account-actions";
 import {
 	type AccountFormErrors,
 	accountTypes,
@@ -46,6 +47,7 @@ const amountToInput = (cents: number) =>
 export function AccountForm({ id, account, onSaved }: AccountFormProps) {
 	const [type, setType] = useState<AccountType>(account?.type ?? "checking");
 	const [errors, setErrors] = useState<AccountFormErrors>({});
+	const [, startTransition] = useTransition();
 	const balanceMask = useMoneyMask(
 		account ? amountToInput(account.initialBalanceCents) : "",
 		{ allowNegative: true },
@@ -61,11 +63,20 @@ export function AccountForm({ id, account, onSaved }: AccountFormProps) {
 			return;
 		}
 		setErrors({});
-		// Protótipo: sem persistência ainda (Server Action entra na fase de back-end).
-		toast.success(account ? "Conta atualizada" : "Conta criada", {
-			description: result.data.name,
+		const raw = Object.fromEntries(new FormData(event.currentTarget));
+		const name = result.data.name;
+		startTransition(async () => {
+			const response = await saveAccountAction(raw, account?.id);
+			if (!response.ok) {
+				setErrors(response.errors);
+				if (response.errors.form) toast.error(response.errors.form);
+				return;
+			}
+			toast.success(account ? "Conta atualizada" : "Conta criada", {
+				description: name,
+			});
+			onSaved();
 		});
-		onSaved();
 	}
 
 	return (

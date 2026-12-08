@@ -14,7 +14,11 @@ type SegmentedControlProps<T extends string> = {
 	className?: string;
 };
 
-/** Pílulas de escolha única: trilho `muted`, opção ativa em `primary`. */
+/**
+ * Escolha única no visual das Tabs do shadcn: trilho `muted` em pílula e a
+ * opção ativa "levantada" (fundo, sombra) com o texto na cor primária.
+ * Ocupa a largura toda; as opções dividem o espaço por igual.
+ */
 export function SegmentedControl<T extends string>({
 	label,
 	value,
@@ -30,16 +34,13 @@ export function SegmentedControl<T extends string>({
 			onValueChange={(next) => {
 				if (next[0]) onValueChange(next[0] as T);
 			}}
-			className={cn(
-				"max-w-full overflow-x-auto rounded-full bg-muted p-1",
-				className,
-			)}
+			className={cn("flex h-11 w-full rounded-full bg-muted p-1", className)}
 		>
 			{options.map((option) => (
 				<ToggleGroupItem
 					key={option.value}
 					value={option.value}
-					className="h-8 rounded-full px-4 font-medium text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+					className="h-full flex-1 rounded-full px-3 font-medium text-muted-foreground transition-all hover:bg-transparent hover:text-foreground aria-pressed:bg-background aria-pressed:font-semibold aria-pressed:text-primary aria-pressed:shadow-sm dark:aria-pressed:bg-card"
 				>
 					{option.label}
 				</ToggleGroupItem>

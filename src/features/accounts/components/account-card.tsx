@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AccountActions } from "~/features/accounts/components/account-actions";
+import { AdjustBalanceButton } from "~/features/accounts/components/adjust-balance-button";
 import type { AccountSummary } from "~/features/accounts/utils/account-summary";
 import { accountTypeMeta } from "~/features/accounts/utils/account-type-meta";
 import { Amount } from "~/shared/components/amount";
@@ -60,11 +61,17 @@ export function AccountCard({ summary, month }: AccountCardProps) {
 			<CardContent className="flex flex-col gap-5">
 				<div className="flex flex-col gap-1">
 					<span className="text-muted-foreground text-sm">Saldo de hoje</span>
-					<Amount
-						cents={summary.currentCents}
-						size="xl"
-						tone={summary.currentCents < 0 ? "expense" : "neutral"}
-					/>
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<Amount
+							cents={summary.currentCents}
+							size="xl"
+							tone={summary.currentCents < 0 ? "expense" : "neutral"}
+						/>
+						<AdjustBalanceButton
+							account={account}
+							currentCents={summary.currentCents}
+						/>
+					</div>
 					<p className="text-muted-foreground text-sm">
 						Previsto no fim de {monthName}:{" "}
 						<Amount

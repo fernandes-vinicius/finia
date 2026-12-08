@@ -3,6 +3,7 @@ import {
 	ChartPieIcon,
 	type LucideIcon,
 	Settings2Icon,
+	TagsIcon,
 	TargetIcon,
 	WalletCardsIcon,
 } from "~/shared/components/icons";
@@ -45,6 +46,13 @@ export const navItems: NavItem[] = [
 		shortLabel: "Limites",
 		icon: TargetIcon,
 		mobile: true,
+	},
+	{
+		href: "/categorias",
+		label: "Categorias",
+		shortLabel: "Categorias",
+		icon: TagsIcon,
+		mobile: false,
 	},
 	{
 		href: "/configuracoes",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	addDays,
+	addInterval,
 	daysBetween,
 	formatDateLabel,
 	formatDayMonth,
@@ -119,5 +120,20 @@ describe("formatMonthName / formatMonthShort", () => {
 	it("nome do mês em minúsculas", () => {
 		expect(formatMonthName("2026-11")).toBe("novembro");
 		expect(formatMonthShort("2026-11")).toBe("nov");
+	});
+});
+
+describe("addInterval", () => {
+	it("soma dias, semanas, meses e anos", () => {
+		expect(addInterval("2026-12-10", "days", 3)).toBe("2026-12-13");
+		expect(addInterval("2026-12-10", "weeks", 2)).toBe("2026-12-24");
+		expect(addInterval("2026-12-10", "months", 2)).toBe("2027-02-10");
+		expect(addInterval("2026-12-10", "years", 1)).toBe("2027-12-10");
+	});
+
+	it("no fim do mês, cai no último dia do mês de destino", () => {
+		expect(addInterval("2027-01-31", "months", 1)).toBe("2027-02-28");
+		expect(addInterval("2028-01-31", "months", 1)).toBe("2028-02-29");
+		expect(addInterval("2028-02-29", "years", 1)).toBe("2029-02-28");
 	});
 });

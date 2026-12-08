@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUser } from "~/features/auth/services/session-service";
 import {
@@ -16,7 +17,9 @@ import {
 	getUserPreferences,
 	listActiveSessions,
 } from "~/features/settings/services/settings-service";
+import { TagsIcon } from "~/shared/components/icons";
 import { PageHeader } from "~/shared/components/page-header";
+import { Button } from "~/shared/components/ui/button";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -62,6 +65,21 @@ async function SettingsContent() {
 						</SettingsSection>
 						<SettingsSection title="Datas e moeda">
 							<PreferencesForm preferences={preferences} />
+						</SettingsSection>
+						<SettingsSection
+							title="Categorias"
+							description="Crie, renomeie ou exclua as categorias de despesas e receitas."
+						>
+							<Button
+								variant="outline"
+								size="lg"
+								className="w-full sm:w-fit"
+								nativeButton={false}
+								render={<Link href="/categorias" />}
+							>
+								<TagsIcon />
+								Gerenciar categorias
+							</Button>
 						</SettingsSection>
 					</>
 				),

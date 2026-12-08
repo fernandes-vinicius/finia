@@ -31,6 +31,8 @@ type TransactionDateFieldProps = {
 	activeClassName?: string;
 	defaultValue?: DateKey;
 	error?: string;
+	/** Avisa quem usa a data (ex.: opções de repetição da fixa). */
+	onValueChange?: (date: DateKey) => void;
 };
 
 function toDateKey(date: Date): DateKey {
@@ -43,10 +45,15 @@ export function TransactionDateField({
 	defaultValue,
 	error,
 	activeClassName,
+	onValueChange,
 }: TransactionDateFieldProps) {
 	const today = todayKey();
 	const yesterday = addDays(today, -1);
-	const [date, setDate] = useState<DateKey>(defaultValue ?? today);
+	const [date, setDateState] = useState<DateKey>(defaultValue ?? today);
+	const setDate = (next: DateKey) => {
+		setDateState(next);
+		onValueChange?.(next);
+	};
 	const [calendarOpen, setCalendarOpen] = useState(false);
 	const preset =
 		date === today ? "today" : date === yesterday ? "yesterday" : "other";

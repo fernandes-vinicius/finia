@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { saveLimitAction } from "~/features/limits/actions/limit-actions";
 import {
 	ALL_EXPENSES,
 	alertOptions,
@@ -58,6 +59,7 @@ const amountToInput = (cents: number) =>
 export function LimitForm({ id, limit, options, onSaved }: LimitFormProps) {
 	const [period, setPeriod] = useState<LimitPeriod>(limit?.period ?? "weekly");
 	const [errors, setErrors] = useState<LimitFormErrors>({});
+	const [, startTransition] = useTransition();
 	const amountMask = useMoneyMask(
 		limit ? amountToInput(limit.amountCents) : "",
 	);
@@ -85,11 +87,20 @@ export function LimitForm({ id, limit, options, onSaved }: LimitFormProps) {
 		}
 		setErrors({});
 		const per = result.data.period === "weekly" ? "por semana" : "por mês";
-		// Protótipo: sem persistência ainda (Server Action entra na fase de back-end).
-		toast.success(limit ? "Limite atualizado" : "Limite criado", {
-			description: `${result.data.name}: ${formatBRL(result.data.amountCents)} ${per}`,
+		const raw = Object.fromEntries(new FormData(event.currentTarget));
+		const data = result.data;
+		startTransition(async () => {
+			const response = await saveLimitAction(raw, limit?.id);
+			if (!response.ok) {
+				setErrors(response.errors);
+				if (response.errors.form) toast.error(response.errors.form);
+				return;
+			}
+			toast.success(limit ? "Limite atualizado" : "Limite criado", {
+				description: `${data.name}: ${formatBRL(data.amountCents)} ${per}`,
+			});
+			onSaved();
 		});
-		onSaved();
 	}
 
 	return (

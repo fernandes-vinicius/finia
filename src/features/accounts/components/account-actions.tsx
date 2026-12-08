@@ -1,6 +1,8 @@
 "use client";
 
+import { useTransition } from "react";
 import { toast } from "sonner";
+import { setAccountArchivedAction } from "~/features/accounts/actions/account-actions";
 import { useAccountForm } from "~/features/accounts/components/account-form-provider";
 import type { Account } from "~/features/accounts/types/account-types";
 import { useTransactionForm } from "~/features/transactions/components/transaction-form-provider";
@@ -22,6 +24,26 @@ import {
 export function AccountActions({ account }: { account: Account }) {
 	const { openEdit } = useAccountForm();
 	const { openNew } = useTransactionForm();
+	const [isPending, startTransition] = useTransition();
+
+	const setArchived = (archived: boolean) =>
+		startTransition(async () => {
+			const result = await setAccountArchivedAction(account.id, archived);
+			if (!result.ok) {
+				toast.error(result.errors.form ?? "Não deu para atualizar a conta.");
+				return;
+			}
+			if (archived) {
+				toast("Conta arquivada", {
+					description: `${account.name} sai das listas, mas o histórico fica guardado.`,
+					action: { label: "Desfazer", onClick: () => setArchived(false) },
+				});
+			} else {
+				toast.success("Conta restaurada");
+			}
+		});
+	const archive = () => setArchived(true);
+
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
@@ -45,18 +67,7 @@ export function AccountActions({ account }: { account: Account }) {
 					Nova transferência
 				</DropdownMenuItem>
 				<DropdownMenuSeparator />
-				<DropdownMenuItem
-					onClick={() =>
-						// Protótipo: arquivar de verdade entra com a Server Action.
-						toast("Conta arquivada", {
-							description: `${account.name} sai das listas, mas o histórico fica guardado.`,
-							action: {
-								label: "Desfazer",
-								onClick: () => toast.success("Conta restaurada"),
-							},
-						})
-					}
-				>
+				<DropdownMenuItem disabled={isPending} onClick={archive}>
 					<ArchiveIcon />
 					Arquivar
 				</DropdownMenuItem>

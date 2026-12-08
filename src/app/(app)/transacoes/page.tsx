@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { listAccounts } from "~/features/accounts/services/account-service";
 import { listCategories } from "~/features/categories/services/category-service";
+import { getUserScope } from "~/features/settings/services/user-scope";
 import {
 	BalanceHero,
 	BalanceOverviewCard,
@@ -24,7 +25,6 @@ import {
 	shiftMonth,
 	toMonthKey,
 } from "~/shared/lib/dates";
-import { getRequestToday } from "~/shared/lib/request-today";
 
 export const metadata: Metadata = {
 	title: "Transações",
@@ -47,12 +47,14 @@ async function TransactionsContent({
 	searchParams,
 }: Pick<PageProps<"/transacoes">, "searchParams">) {
 	const params = await loadTransactionsSearchParams(searchParams);
-	const today = await getRequestToday();
+	const { userId, today, weekStartsOn } = await getUserScope();
 	const month = isMonthKey(params.mes) ? params.mes : toMonthKey(today);
 	const previousMonth = shiftMonth(month, -1);
 
 	const [overview, categories, accounts] = await Promise.all([
 		getTransactionsOverview({
+			userId,
+			weekStartsOn,
 			month,
 			today,
 			page: params.pagina,
@@ -64,8 +66,8 @@ async function TransactionsContent({
 				status: params.situacao,
 			},
 		}),
-		listCategories(),
-		listAccounts(),
+		listCategories(userId),
+		listAccounts(userId),
 	]);
 
 	return (

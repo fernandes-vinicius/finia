@@ -1,6 +1,9 @@
 "use client";
 
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { toggleTransactionPaidAction } from "~/features/transactions/actions/transaction-actions";
+import { TransactionDeleteDialog } from "~/features/transactions/components/transaction-delete-dialog";
 import { useTransactionForm } from "~/features/transactions/components/transaction-form-provider";
 import type { Transaction } from "~/features/transactions/types/transaction-types";
 import {
@@ -20,62 +23,83 @@ import {
 	DropdownMenuTrigger,
 } from "~/shared/components/ui/dropdown-menu";
 
-/** Ações da linha: editar, duplicar, marcar como pago/pendente, excluir. */
+/** Ações da linha: editar, duplicar, efetivar (pagar/receber) ou voltar a pendente, excluir. */
 export function TransactionRowActions({
 	transaction,
 }: {
 	transaction: Transaction;
 }) {
-	const { openEdit, openDuplicate } = useTransactionForm();
+	const { openEdit, openDuplicate, openSettle } = useTransactionForm();
+	const [isPending, startTransition] = useTransition();
+
+	// Pendente abre o "Efetivar" (valor, data e conta); paga volta a pendente.
+	const togglePaid = () => {
+		if (!transaction.paid) {
+			openSettle(transaction);
+			return;
+		}
+		startTransition(async () => {
+			const result = await toggleTransactionPaidAction(transaction.id);
+			if (!result.ok) {
+				toast.error(result.errors.form ?? "Não deu para atualizar.");
+				return;
+			}
+			toast.success("Marcada como pendente");
+		});
+	};
+
+	// Exclusão é definitiva: pede confirmação no próprio aviso.
+	const [deleteOpen, setDeleteOpen] = useState(false);
+
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
-				render={
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label={`Ações de ${transaction.description}`}
-					/>
-				}
-			>
-				<MoreVerticalIcon />
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="min-w-48">
-				<DropdownMenuItem onClick={() => openEdit(transaction)}>
-					<PencilIcon />
-					Editar
-				</DropdownMenuItem>
-				<DropdownMenuItem onClick={() => openDuplicate(transaction)}>
-					<CopyIcon />
-					Duplicar
-				</DropdownMenuItem>
-				<DropdownMenuItem
-					onClick={() =>
-						toast.success(
-							transaction.paid ? "Marcada como pendente" : "Marcada como paga",
-						)
+		<>
+			<DropdownMenu>
+				<DropdownMenuTrigger
+					render={
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							aria-label={`Ações de ${transaction.description}`}
+						/>
 					}
 				>
-					{transaction.paid ? <CircleDashedIcon /> : <CircleCheckIcon />}
-					{transaction.paid ? "Marcar como pendente" : "Marcar como paga"}
-				</DropdownMenuItem>
-				<DropdownMenuSeparator />
-				<DropdownMenuItem
-					variant="destructive"
-					onClick={() =>
-						toast("Transação excluída", {
-							description: transaction.description,
-							action: {
-								label: "Desfazer",
-								onClick: () => toast.success("Restaurada"),
-							},
-						})
-					}
-				>
-					<TrashIcon />
-					Excluir
-				</DropdownMenuItem>
-			</DropdownMenuContent>
-		</DropdownMenu>
+					<MoreVerticalIcon />
+				</DropdownMenuTrigger>
+				<DropdownMenuContent align="end" className="min-w-48">
+					<DropdownMenuItem onClick={() => openEdit(transaction)}>
+						<PencilIcon />
+						Editar
+					</DropdownMenuItem>
+					<DropdownMenuItem onClick={() => openDuplicate(transaction)}>
+						<CopyIcon />
+						Duplicar
+					</DropdownMenuItem>
+					<DropdownMenuItem disabled={isPending} onClick={togglePaid}>
+						{transaction.paid ? <CircleDashedIcon /> : <CircleCheckIcon />}
+						{transaction.paid
+							? "Marcar como pendente"
+							: transaction.type === "income"
+								? "Receber"
+								: "Pagar"}
+					</DropdownMenuItem>
+					<DropdownMenuSeparator />
+					<DropdownMenuItem
+						variant="destructive"
+						disabled={isPending}
+						onClick={() => setDeleteOpen(true)}
+					>
+						<TrashIcon />
+						Excluir
+					</DropdownMenuItem>
+				</DropdownMenuContent>
+			</DropdownMenu>
+			{deleteOpen ? (
+				<TransactionDeleteDialog
+					transaction={transaction}
+					open={deleteOpen}
+					onOpenChange={setDeleteOpen}
+				/>
+			) : null}
+		</>
 	);
 }

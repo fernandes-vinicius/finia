@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+	isFixedRuleValidFor,
+	parseFixedRule,
+} from "~/features/transactions/utils/fixed-rule";
 import { parseMoneyInput } from "~/shared/lib/money";
 
 /**
@@ -32,6 +36,7 @@ export const transactionFormSchema = z
 			.optional()
 			.default(""),
 		fixed: checkbox,
+		fixedRule: z.string().optional().default("day"),
 		repeat: checkbox,
 		repeatTimes: z.string().optional().default(""),
 		repeatUnit: z.string().optional().default("months"),
@@ -83,6 +88,15 @@ export const transactionFormSchema = z
 				message: "Escolha uma conta diferente da de origem",
 			});
 		}
+		// A regra da fixa precisa bater com a data escolhida (ex.: "última quarta" só numa última quarta).
+		const fixedRule = values.fixed && !isTransfer ? values.fixedRule : "day";
+		if (
+			fixedRule !== "day" &&
+			(!parseFixedRule(fixedRule) ||
+				!isFixedRuleValidFor(fixedRule, values.date))
+		) {
+			issue("fixedRule", "Escolha como ela se repete");
+		}
 		// Fixa já se repete todo mês: nesse caso a repetição é ignorada.
 		const repeats = values.repeat && !values.fixed;
 		const repeatTimes = repeats ? Number(values.repeatTimes) : null;
@@ -110,7 +124,8 @@ export const transactionFormSchema = z
 			accountId: values.accountId,
 			toAccountId: isTransfer ? values.toAccountId : null,
 			note: values.note || null,
-			fixed: values.fixed,
+			fixed: values.fixed && !isTransfer,
+			fixedRule: fixedRule === "day" ? null : fixedRule,
 			repeat:
 				repeatTimes === null ? null : { times: repeatTimes, unit: repeatUnit },
 			ignored: values.ignored,

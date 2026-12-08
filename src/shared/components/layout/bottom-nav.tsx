@@ -28,11 +28,21 @@ export function BottomNav({ action }: BottomNavProps) {
 					href={item.href}
 					aria-current={active ? "page" : undefined}
 					className={cn(
-						"flex min-w-0 flex-col items-center gap-1 py-2 font-medium text-muted-foreground text-xs transition-colors",
-						active && "font-medium text-foreground",
+						"flex min-w-0 flex-col items-center gap-1 py-1.5 font-medium text-muted-foreground text-xs transition-colors",
+						active &&
+							"font-semibold text-primary dark:font-medium dark:text-foreground",
 					)}
 				>
-					<item.icon aria-hidden="true" className="size-5 shrink-0" />
+					{/* Ativo: pílula primária no claro; no escuro, só o texto em destaque (cor normal). */}
+					<span
+						className={cn(
+							"flex h-7 w-12 items-center justify-center rounded-full transition-colors",
+							active &&
+								"bg-primary text-primary-foreground dark:bg-transparent dark:text-foreground",
+						)}
+					>
+						<item.icon aria-hidden="true" className="size-5 shrink-0" />
+					</span>
 					<span className="w-full truncate text-center leading-none">
 						{item.shortLabel}
 					</span>

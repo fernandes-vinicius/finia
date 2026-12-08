@@ -1,5 +1,5 @@
 import "server-only";
-import type { Tag } from "~/features/tags/types/tag-types";
+import type { Tag, TagWithUsage } from "~/features/tags/types/tag-types";
 import { prisma } from "~/shared/lib/prisma";
 
 /** Tags do usuário, em ordem alfabética (sugestões do formulário). */
@@ -49,4 +49,23 @@ export async function resolveTagIds(
 		ids.push(id);
 	}
 	return ids;
+}
+
+/** Tags com quantas transações usam cada uma (tela de tags). */
+export async function listTagsWithUsage(
+	userId: string,
+): Promise<TagWithUsage[]> {
+	const rows = await prisma.tag.findMany({
+		where: { userId },
+		orderBy: { name: "asc" },
+		select: {
+			id: true,
+			name: true,
+			_count: { select: { transactions: { where: { skipped: false } } } },
+		},
+	});
+	return rows.map((row) => ({
+		tag: { id: row.id, name: row.name },
+		transactions: row._count.transactions,
+	}));
 }

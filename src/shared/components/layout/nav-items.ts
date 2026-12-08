@@ -1,6 +1,7 @@
 import {
 	ArrowRightLeftIcon,
 	ChartPieIcon,
+	HashIcon,
 	type LucideIcon,
 	Settings2Icon,
 	TagsIcon,
@@ -52,6 +53,13 @@ export const navItems: NavItem[] = [
 		label: "Categorias",
 		shortLabel: "Categorias",
 		icon: TagsIcon,
+		mobile: false,
+	},
+	{
+		href: "/tags",
+		label: "Tags",
+		shortLabel: "Tags",
+		icon: HashIcon,
 		mobile: false,
 	},
 	{

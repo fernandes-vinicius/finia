@@ -46,6 +46,7 @@ export {
 	GiftIcon,
 	GraduationCapIcon,
 	HandCoinsIcon,
+	HashIcon,
 	HeartPulseIcon,
 	HouseIcon,
 	InfoIcon,

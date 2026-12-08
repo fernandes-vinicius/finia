@@ -17,7 +17,7 @@ import {
 	getUserPreferences,
 	listActiveSessions,
 } from "~/features/settings/services/settings-service";
-import { TagsIcon } from "~/shared/components/icons";
+import { HashIcon, TagsIcon } from "~/shared/components/icons";
 import { PageHeader } from "~/shared/components/page-header";
 import { Button } from "~/shared/components/ui/button";
 
@@ -79,6 +79,21 @@ async function SettingsContent() {
 							>
 								<TagsIcon />
 								Gerenciar categorias
+							</Button>
+						</SettingsSection>
+						<SettingsSection
+							title="Tags"
+							description="Renomeie ou exclua as tags das transações."
+						>
+							<Button
+								variant="outline"
+								size="lg"
+								className="w-full sm:w-fit"
+								nativeButton={false}
+								render={<Link href="/tags" />}
+							>
+								<HashIcon />
+								Gerenciar tags
 							</Button>
 						</SettingsSection>
 					</>

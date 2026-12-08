@@ -23,6 +23,11 @@ import {
 import { cn } from "~/shared/lib/utils";
 
 const FORM_ID = "transaction-form";
+
+/** Mesmo corte do `useIsMobile` (768px); no servidor conta como celular. */
+const isDesktopViewport = () =>
+	typeof window !== "undefined" &&
+	window.matchMedia("(min-width: 768px)").matches;
 const typeDots: Record<TransactionType, string> = {
 	expense: "bg-chart-3",
 	income: "bg-chart-1",
@@ -95,8 +100,12 @@ type TransactionSheetProps = {
 function TransactionSheet({ options, onSavedAndNew }: TransactionSheetProps) {
 	const { state, close } = useTransactionForm();
 	const [type, setType] = useState<TransactionType>(state.type);
+	// Com observação ou fixa, "Mais detalhes" já abre ao lado no desktop. No
+	// celular ele cobre a parte principal, então sempre começa fechado.
 	const [detailsOpen, setDetailsOpen] = useState(
-		Boolean(state.transaction?.note || state.transaction?.fixed),
+		() =>
+			isDesktopViewport() &&
+			Boolean(state.transaction?.note || state.transaction?.fixed),
 	);
 
 	const footer = (

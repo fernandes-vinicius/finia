@@ -30,6 +30,7 @@ export function projectFixedTransactions(
 				id: `fixed:${base.id}:${month}`,
 				date,
 				paid: false,
+				updatedAt: null,
 				installment: null,
 				projection: { originId: base.id },
 			});

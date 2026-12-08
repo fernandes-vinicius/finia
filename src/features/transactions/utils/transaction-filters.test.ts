@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { TransactionFilters } from "~/features/transactions/types/transaction-types";
-import { filterTransactions } from "~/features/transactions/utils/transaction-filters";
+import {
+	filterTransactions,
+	sortByDateDesc,
+} from "~/features/transactions/utils/transaction-filters";
 import {
 	bank,
 	makeTransaction,
@@ -71,5 +74,32 @@ describe("filterTransactions", () => {
 		expect(
 			filterTransactions(all, { ...noFilters, status: "pending" }, december),
 		).toEqual([pending]);
+	});
+});
+
+describe("sortByDateDesc", () => {
+	it("dia mais recente primeiro; no dia, pendentes no topo e a recém-paga no fim", () => {
+		const ids = sortByDateDesc([
+			makeTransaction({ id: "old", date: "2026-12-09" }),
+			makeTransaction({
+				id: "paid-now",
+				paid: true,
+				updatedAt: "2026-12-10T15:00:00.000Z",
+			}),
+			makeTransaction({ id: "pending-a", paid: false }),
+			makeTransaction({
+				id: "paid-before",
+				paid: true,
+				updatedAt: "2026-12-10T09:00:00.000Z",
+			}),
+			makeTransaction({ id: "pending-b", paid: false, type: "income" }),
+		]).map((t) => t.id);
+		expect(ids).toEqual([
+			"pending-a",
+			"pending-b",
+			"paid-before",
+			"paid-now",
+			"old",
+		]);
 	});
 });

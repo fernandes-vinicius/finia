@@ -29,6 +29,8 @@ export type Transaction = {
 	 */
 	projection: { originId: string } | null;
 	note: string | null;
+	/** Última alteração (ISO); ordena as pagas do dia: a recém-paga vai para o fim. */
+	updatedAt: string | null;
 	installment: { current: number; total: number } | null;
 	category: Category | null;
 	account: Account;

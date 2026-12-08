@@ -63,6 +63,7 @@ export const toTransaction = (row: TransactionWithRelations): Transaction => ({
 	fixedOriginId: row.fixedOriginId,
 	projection: null,
 	note: row.note,
+	updatedAt: row.updatedAt.toISOString(),
 	installment:
 		row.installmentCurrent && row.installmentTotal
 			? { current: row.installmentCurrent, total: row.installmentTotal }

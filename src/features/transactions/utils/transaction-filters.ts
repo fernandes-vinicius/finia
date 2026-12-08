@@ -45,7 +45,16 @@ export function filterTransactions(
 	});
 }
 
-/** Ordena do mais recente para o mais antigo. */
+/**
+ * Ordena do dia mais recente para o mais antigo. Dentro do dia, pendentes
+ * ficam no topo e as pagas no fim, na ordem em que foram pagas (a recém-paga
+ * vai por último).
+ */
 export function sortByDateDesc(transactions: Transaction[]): Transaction[] {
-	return [...transactions].sort((a, b) => b.date.localeCompare(a.date));
+	return [...transactions].sort((a, b) => {
+		if (a.date !== b.date) return b.date.localeCompare(a.date);
+		if (a.paid !== b.paid) return a.paid ? 1 : -1;
+		if (!a.paid) return 0;
+		return (a.updatedAt ?? "").localeCompare(b.updatedAt ?? "");
+	});
 }
